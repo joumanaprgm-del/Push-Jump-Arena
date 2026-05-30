@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>⚡ OBBY MULTIJOUEUR RÉEL - 12 CHECKPOINTS ⚡</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .game-container {
+            background: #1e293b;
+            border-radius: 32px;
+            padding: 20px;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            cursor: pointer;
+        }
+
+        .ui-panel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 15px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .info-card {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 12px 24px;
+            border-left: 4px solid #fbbf24;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            pointer-events: auto;
+        }
+
+        .info-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .main-stats {
+            display: flex;
+            gap: 24px;
+            color: white;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            font-family: monospace;
+        }
+
+        .players-list {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 12px 20px;
+            min-width: 240px;
+            max-height: 350px;
+            overflow-y: auto;
+            pointer-events: auto;
+            border-right: 2px solid #fbbf2444;
+        }
+
+        .players-list h3 {
+            margin: 0 0 10px 0;
+            font-size: 0.85rem;
+            color: #fbbf24;
+        }
+
+        .player-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            font-size: 0.8rem;
+            color: #e2e8f0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .player-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #2d3748;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .player-name {
+            flex: 1;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .player-check {
+            font-size: 0.7rem;
+            background: #2d3748;
+            padding: 2px 6px;
+            border-radius: 20px;
+        }
+
+        .winner-badge {
+            background: linear-gradient(135deg, #fbbf24, #ea580c);
+            padding: 2px 8px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .skin-selector, .name-selector {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #334155;
+        }
+
+        .skin-selector select, .name-selector input {
+            background: #0f172a;
+            color: white;
+            border: 1px solid #fbbf24;
+            border-radius: 20px;
+            padding: 6px 12px;
+            width: 100%;
+            cursor: pointer;
+            font-family: monospace;
+        }
+
+        .name-selector input {
+            cursor: text;
+        }
+
+        button {
+            background: #f59e0b;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #0f172a;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            pointer-events: auto;
+            margin-top: 8px;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #fbbf24;
+            transform: scale(1.02);
+        }
+
+        .room-status {
+            font-size: 0.7rem;
+            color: #86efac;
+            margin-top: 5px;
+        }
+
+        .controls-tip {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            color: #cbd5e6;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .connection-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-content {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 32px;
+            text-align: center;
+            border: 2px solid #fbbf24;
+            min-width: 300px;
+        }
+
+        .modal-content input {
+            background: #0f172a;
+            border: 1px solid #fbbf24;
+            color: white;
+            padding: 12px;
+            border-radius: 24px;
+            width: 80%;
+            margin: 15px 0;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .modal-content select {
+            background: #0f172a;
+            border: 1px solid #fbbf24;
+            color: white;
+            padding: 12px;
+            border-radius: 24px;
+            width: 85%;
+            margin: 10px 0;
+            font-size: 16px;
+        }
+
+        .modal-content button {
+            width: auto;
+            padding: 12px 30px;
+            font-size: 16px;
+        }
+
+        .error-msg {
+            color: #ef4444;
+            margin-top: 10px;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 700px) {
+            .players-list { min-width: 200px; max-height: 280px; }
+            .stat-value { font-size: 1.2rem; }
+            .modal-content { margin: 20px; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+<div id="connectionModal" class="connection-modal">
+    <div class="modal-content">
+        <h2 style="color:#fbbf24;">🎮 OBBY MULTIJOUEUR</h2>
+        <p style="color:#cbd5e6;">Rejoins la course en ligne !</p>
+        <input type="text" id="playerName" placeholder="Ton pseudo" maxlength="20" value="Joueur">
+        <br>
+        <select id="playerSkin">
+            <option value="🐱">🐱 Chat Ninja</option>
+            <option value="🐉">🐉 Dragon Warrior</option>
+            <option value="⚡">⚡ Éclair Bleu</option>
+            <option value="🔥">🔥 Phoenix Rouge</option>
+            <option value="👻">👻 Spectre</option>
+            <option value="🤖">🤖 Robot X</option>
+            <option value="🦊">🦊 Kitsune</option>
+            <option value="🐺">🐺 Loup Noir</option>
+            <option value="🦄">🦄 Licorne</option>
+            <option value="🐸">🐸 Grenouille</option>
+        </select>
+        <br>
+        <button id="connectBtn">🎯 REJOINDRE LA PARTIE</button>
+        <div id="connError" class="error-msg"></div>
+    </div>
+</div>
+
+<div class="ui-panel">
+    <div class="info-card">
+        <h3>🏆 OBBY MULTI - 12 CHECKPOINTS 🏆</h3>
+        <div class="main-stats">
+            <div class="stat">
+                <div class="stat-value" id="progressDisplay">0/12</div>
+                <div class="stat-label">CHECKPOINTS</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="playersCount">0</div>
+                <div class="stat-label">EN LIGNE</div>
+            </div>
+        </div>
+        <div class="room-status" id="roomInfo">🔌 Connexion...</div>
+    </div>
+    <div class="players-list">
+        <h3>👥 JOUEURS CONNECTÉS</h3>
+        <div id="playersContainer"></div>
+        <div class="skin-selector">
+            <select id="skinSelect">
+                <option value="🐱">🐱 Chat Ninja</option>
+                <option value="🐉">🐉 Dragon Warrior</option>
+                <option value="⚡">⚡ Éclair Bleu</option>
+                <option value="🔥">🔥 Phoenix Rouge</option>
+                <option value="👻">👻 Spectre</option>
+                <option value="🤖">🤖 Robot X</option>
+                <option value="🦊">🦊 Kitsune</option>
+                <option value="🐺">🐺 Loup Noir</option>
+            </select>
+        </div>
+        <button id="resetBtn">🔄 Recommencer la course</button>
+    </div>
+</div>
+<div class="controls-tip">
+    🎮 ← → ou A/D | ⬆️ ou ESPACE pour sauter | 💥 Pousse les adversaires ! | 🏁 12 checkpoints
+</div>
+
+<canvas id="gameCanvas" width="1800" height="600" style="width:100%; max-width:1800px; height:auto; aspect-ratio:1800/600"></canvas>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Configuration
+    const GRAVITY = 0.8;
+    const JUMP_POWER = -11;
+    const GROUND_Y = 520;
+    const PUSH_FORCE = 4.5;
+    
+    // LONG OBBY : 12 checkpoints
+    const platforms = [
+        { x: 50, y: GROUND_Y - 25, w: 70, h: 20, checkpointId: 0 },
+        { x: 180, y: GROUND_Y - 65, w: 55, h: 18, checkpointId: 1 },
+        { x: 310, y: GROUND_Y - 100, w: 60, h: 18, checkpointId: 2 },
+        { x: 450, y: GROUND_Y - 135, w: 65, h: 18, checkpointId: 3 },
+        { x: 590, y: GROUND_Y - 90, w: 55, h: 18, checkpointId: 4 },
+        { x: 730, y: GROUND_Y - 150, w: 60, h: 18, checkpointId: 5 },
+        { x: 870, y: GROUND_Y - 110, w: 65, h: 18, checkpointId: 6 },
+        { x: 1010, y: GROUND_Y - 160, w: 55, h: 18, checkpointId: 7 },
+        { x: 1150, y: GROUND_Y - 80, w: 60, h: 18, checkpointId: 8 },
+        { x: 1290, y: GROUND_Y - 140, w: 65, h: 18, checkpointId: 9 },
+        { x: 1430, y: GROUND_Y - 100, w: 55, h: 18, checkpointId: 10 },
+        { x: 1570, y: GROUND_Y - 130, w: 60, h: 18, checkpointId: 11 },
+        { x: 1710, y: GROUND_Y - 50, w: 80, h: 25, checkpointId: 12 }
+    ];
+    
+    // Socket
+    let socket = null;
+    let myId = null;
+    let connected = false;
+    
+    // Joueur local
+    let localPlayer = {
+        id: "local",
+        name: "",
+        x: 60,
+        y: GROUND_Y - 40,
+        vx: 0,
+        vy: 0,
+        width: 20,
+        height: 24,
+        skin: "🐱",
+        checkpoint: 0,
+        finished: false
+    };
+    
+    // Joueurs distants
+    let remotePlayers = new Map();
+    
+    // Contrôles
+    const keys = { ArrowLeft: false, ArrowRight: false, KeyA: false, KeyD: false, ArrowUp: false, Space: false };
+    
+    // UI
+    const progressDisplay = document.getElementById('progressDisplay');
+    const playersCountSpan = document.getElementById('playersCount');
+    const playersContainer = document.getElementById('playersContainer');
+    const roomInfo = document.getElementById('roomInfo');
+    const resetBtn = document.getElementById('resetBtn');
+    const skinSelect = document.getElementById('skinSelect');
+    const connectBtn = document.getElementById('connectBtn');
+    const playerNameInput = document.getElementById('playerName');
+    const playerSkinSelect = document.getElementById('playerSkin');
+    const connectionModal = document.getElementById('connectionModal');
+    const connError = document.getElementById('connError');
+    
+    let raceStartTime = performance.now();
+    let lastSendTime = 0;
+    
+    // Connexion au serveur
+    connectBtn.addEventListener('click', () => {
+        const name = playerNameInput.value.trim();
+        if (!name) {
+            connError.textContent = "❌ Entre un pseudo !";
+            return;
+        }
+        const skin = playerSkinSelect.value;
+        
+        connectionModal.style.display = 'none';
+        roomInfo.innerHTML = "🟡 Connexion au serveur...";
+        
+        socket = io(window.location.origin, { reconnection: true });
+        
+        socket.on('connect', () => {
+            console.log('Connecté au serveur');
+            socket.emit('join', { name: name, skin: skin });
+        });
+        
+        socket.on('connect_error', (err) => {
+            console.error('Erreur:', err);
+            connectionModal.style.display = 'flex';
+            connError.textContent = "❌ Impossible de se connecter au serveur. Vérifie que node server.js est lancé !";
+            roomInfo.innerHTML = "🔴 Serveur hors ligne";
+        });
+        
+        socket.on('yourId', (id) => {
+            myId = id;
+            localPlayer.id = id;
+        });
+        
+        socket.on('welcome', (data) => {
+            localPlayer.name = data.name;
+            localPlayer.skin = data.skin;
+            connected = true;
+            roomInfo.innerHTML = `✅ Connecté - ${localPlayer.name}`;
+            raceStartTime = performance.now();
+        });
+        
+        socket.on('currentPlayers', (players) => {
+            remotePlayers.clear();
+            players.forEach(p => {
+                if (p.id !== myId) {
+                    remotePlayers.set(p.id, {
+                        id: p.id, name: p.name, x: p.x, y: p.y, checkpoint: p.checkpoint,
+                        finished: p.finished, skin: p.skin, width: 20, height: 24
+                    });
+                }
+            });
+        });
+        
+        socket.on('playerJoined', (p) => {
+            if (p.id !== myId) {
+                remotePlayers.set(p.id, {
+                    id: p.id, name: p.name, x: p.x, y: p.y, checkpoint: p.checkpoint,
+                    finished: p.finished, skin: p.skin, width: 20, height: 24
+                });
+            }
+        });
+        
+        socket.on('playerLeft', (id) => {
+            remotePlayers.delete(id);
+        });
+        
+        socket.on('playerMoved', (data) => {
+            if (remotePlayers.has(data.id)) {
+                let p = remotePlayers.get(data.id);
+                p.x = data.x;
+                p.y = data.y;
+                p.checkpoint = data.checkpoint;
+                p.finished = data.finished;
+                remotePlayers.set(data.id, p);
+            }
+        });
+        
+        socket.on('playerFinished', (data) => {
+            if (remotePlayers.has(data.id)) {
+                let p = remotePlayers.get(data.id);
+                p.finished = true;
+                remotePlayers.set(data.id, p);
+            }
+        });
+        
+        socket.on('playerSkinChanged', (data) => {
+            if (remotePlayers.has(data.id)) {
+                let p = remotePlayers.get(data.id);
+                p.skin = data.skin;
+                remotePlayers.set(data.id, p);
+            }
+        });
+        
+        socket.on('resetGame', () => {
+            resetLocalRace();
+        });
+        
+        socket.on('playersCount', (count) => {
+            playersCountSpan.innerText = count;
+        });
+    });
+    
+    // Changement de skin
+    skinSelect.addEventListener('change', () => {
+        localPlayer.skin = skinSelect.value;
+        if (socket && connected) {
+            socket.emit('changeSkin', { skin: localPlayer.skin });
+        }
+    });
+    
+    // Physique du joueur
+    function applyPhysics() {
+        if (localPlayer.finished) return;
+        
+        localPlayer.vy += GRAVITY;
+        localPlayer.y += localPlayer.vy;
+        localPlayer.x += localPlayer.vx;
+        localPlayer.vx *= 0.98;
+        
+        let grounded = false;
+        let touchedCheckpoint = null;
+        
+        for (let plat of platforms) {
+            if (localPlayer.x + localPlayer.width > plat.x && localPlayer.x < plat.x + plat.w &&
+                localPlayer.y + localPlayer.height > plat.y && localPlayer.y < plat.y + plat.h) {
+                if (localPlayer.vy >= 0 && localPlayer.y + localPlayer.height - localPlayer.vy <= plat.y + plat.h) {
+                    localPlayer.y = plat.y - localPlayer.height;
+                    localPlayer.vy = 0;
+                    grounded = true;
+                    if (plat.checkpointId > localPlayer.checkpoint && plat.checkpointId <= 12) {
+                        touchedCheckpoint = plat.checkpointId;
+                    }
+                    break;
+                }
+            }
+        }
+        
+        if (!grounded && localPlayer.y + localPlayer.height >= GROUND_Y) {
+            localPlayer.y = GROUND_Y - localPlayer.height;
+            localPlayer.vy = 0;
+            grounded = true;
+        }
+        
+        if (grounded && (keys.ArrowUp || keys.Space)) {
+            localPlayer.vy = JUMP_POWER;
+        }
+        
+        if (touchedCheckpoint !== null) {
+            localPlayer.checkpoint = touchedCheckpoint;
+            progressDisplay.innerText = `${localPlayer.checkpoint}/12`;
+            if (localPlayer.checkpoint === 12 && !localPlayer.finished) {
+                localPlayer.finished = true;
+                const finishTime = (performance.now() - raceStartTime) / 1000;
+                if (socket && connected) {
+                    socket.emit('finish', { time: finishTime });
+                }
+                roomInfo.innerHTML = `🏆 VOUS AVEZ GAGNÉ en ${finishTime.toFixed(2)}s ! 🏆`;
+            }
+        }
+        
+        // PUSH avec les joueurs distants
+        for (let [id, other] of remotePlayers) {
+            if (localPlayer.x < other.x + other.width &&
+                localPlayer.x + localPlayer.width > other.x &&
+                localPlayer.y < other.y + other.height &&
+                localPlayer.y + localPlayer.height > other.y) {
+                
+                const dx = (localPlayer.x + localPlayer.width/2) - (other.x + other.width/2);
+                const dy = (localPlayer.y + localPlayer.height/2) - (other.y + other.height/2);
+                const angle = Math.atan2(dy, dx);
+                localPlayer.vx += Math.cos(angle) * PUSH_FORCE;
+                localPlayer.vy += Math.sin(angle) * PUSH_FORCE * 0.4;
+                
+                if (dx > 0) localPlayer.x = other.x + other.width;
+                else localPlayer.x = other.x - localPlayer.width;
+            }
+        }
+        
+        // Respawn
+        if (localPlayer.y > canvas.height + 100 || localPlayer.x + localPlayer.width < -50 || localPlayer.x > canvas.width + 100) {
+            let spawnPlat = platforms.find(p => p.checkpointId === localPlayer.checkpoint) || platforms[0];
+            localPlayer.x = spawnPlat.x + 10;
+            localPlayer.y = spawnPlat.y - localPlayer.height;
+            localPlayer.vy = 0;
+            localPlayer.vx = 0;
+        }
+        
+        localPlayer.x = Math.min(Math.max(localPlayer.x, 10), canvas.width - localPlayer.width - 10);
+        
+        // Envoi position
+        const now = Date.now();
+        if (socket && connected && now - lastSendTime > 25) {
+            socket.emit('move', {
+                x: localPlayer.x, y: localPlayer.y, checkpoint: localPlayer.checkpoint, finished: localPlayer.finished
+            });
+            lastSendTime = now;
+        }
+    }
+    
+    function handleInput() {
+        if (localPlayer.finished) return;
+        let move = 0;
+        if (keys.ArrowLeft || keys.KeyA) move = -1;
+        if (keys.ArrowRight || keys.KeyD) move = 1;
+        localPlayer.vx += move * 0.6;
+        localPlayer.vx = Math.min(Math.max(localPlayer.vx, -5.5), 5.5);
+    }
+    
+    function resetLocalRace() {
+        localPlayer.x = platforms[0].x + 10;
+        localPlayer.y = platforms[0].y - localPlayer.height;
+        localPlayer.vx = 0;
+        localPlayer.vy = 0;
+        localPlayer.checkpoint = 0;
+        localPlayer.finished = false;
+        raceStartTime = performance.now();
+        progressDisplay.innerText = "0/12";
+        if (socket && connected) {
+            socket.emit('requestReset');
+        }
+    }
+    
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, "#0a0f2a");
+        grad.addColorStop(1, "#1a2340");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Plateformes
+        for (let plat of platforms) {
+            let color = plat.checkpointId === 12 ? "#fbbf24" : "#4a5b7e";
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            roundRect(ctx, plat.x, plat.y, plat.w, plat.h, 10);
+            ctx.fill();
+            
+            if (plat.checkpointId > 0 && plat.checkpointId < 12) {
+                ctx.fillStyle = "#ffe6bb";
+                ctx.font = "bold 11px monospace";
+                ctx.fillText(`⚑${plat.checkpointId}`, plat.x + 5, plat.y - 6);
+            } else if (plat.checkpointId === 12) {
+                ctx.fillStyle = "gold";
+                ctx.font = "bold 18px monospace";
+                ctx.fillText("🏁", plat.x + plat.w/2 - 10, plat.y - 8);
+            }
+        }
+        
+        // Joueurs distants
+        for (let [id, p] of remotePlayers) {
+            ctx.fillStyle = "#2d3748";
+            ctx.beginPath();
+            roundRect(ctx, p.x, p.y, p.width, p.height, 8);
+            ctx.fill();
+            ctx.font = `${p.height - 4}px "Segoe UI Emoji"`;
+            ctx.fillStyle = "white";
+            ctx.fillText(p.skin, p.x + 3, p.y + p.height - 5);
+            ctx.font = "bold 9px 'Segoe UI'";
+            ctx.fillStyle = "#cbd5e1";
+            ctx.fillText(p.name.substring(0, 12), p.x + 2, p.y - 4);
+            ctx.font = "bold 7px monospace";
+            ctx.fillStyle = "#fbbf24";
+            ctx.fillText(`${p.checkpoint}/12`, p.x + 2, p.y - 14);
+        }
+        
+        // Joueur local
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = "#fbbf24";
+        ctx.fillStyle = "#3b4a6e";
+        ctx.beginPath();
+        roundRect(ctx, localPlayer.x, localPlayer.y, localPlayer.width, localPlayer.height, 10);
+        ctx.fill();
+        ctx.font = `${localPlayer.height - 4}px "Segoe UI Emoji"`;
+        ctx.fillStyle = "white";
+        ctx.fillText(localPlayer.skin, localPlayer.x + 3, localPlayer.y + localPlayer.height - 5);
+        ctx.font = "bold 11px 'Segoe UI'";
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText(localPlayer.name, localPlayer.x + 2, localPlayer.y - 6);
+        ctx.font = "bold 8px monospace";
+        ctx.fillStyle = "#ffdd88";
+        ctx.fillText(`⚡${localPlayer.checkpoint}/12`, localPlayer.x + 2, localPlayer.y - 18);
+        ctx.shadowBlur = 0;
+        
+        // Mise à jour liste joueurs
+        playersContainer.innerHTML = '';
+        const localDiv = document.createElement('div');
+        localDiv.className = 'player-item';
+        localDiv.innerHTML = `<div class="player-color">${localPlayer.skin}</div>
+            <span class="player-name"><strong>${localPlayer.name} (moi)</strong></span>
+            <span class="player-check">${localPlayer.checkpoint}/12</span>
+            ${localPlayer.finished ? '<span class="winner-badge">🏆</span>' : ''}`;
+        playersContainer.appendChild(localDiv);
+        
+        for (let [id, p] of remotePlayers) {
+            const div = document.createElement('div');
+            div.className = 'player-item';
+            div.innerHTML = `<div class="player-color">${p.skin}</div>
+                <span class="player-name">${p.name}</span>
+                <span class="player-check">${p.checkpoint}/12</span>
+                ${p.finished ? '<span class="winner-badge">🏆</span>' : ''}`;
+            playersContainer.appendChild(div);
+        }
+    }
+    
+    function roundRect(ctx, x, y, w, h, r) {
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        return ctx;
+    }
+    
+    resetBtn.addEventListener('click', () => {
+        if (socket && connected) {
+            socket.emit('requestReset');
+        }
+        resetLocalRace();
+    });
+    
+    window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (keys.hasOwnProperty(code)) keys[code] = true;
+        if (code === 'Space' || code === 'ArrowUp') e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (keys.hasOwnProperty(code)) keys[code] = false;
+    });
+    
+    function gameLoop() {
+        if (connected) {
+            handleInput();
+            applyPhysics();
+        }
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+    
+    gameLoop();
+</script>
+</body>
+</html>
